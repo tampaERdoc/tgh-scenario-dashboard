@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TGH Strategic Modeling Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4efe7;
+      --panel: #fffaf2;
+      --panel-strong: #fff;
+      --ink: #102a43;
+      --muted: #5c6b7a;
+      --line: #d9cbb7;
+      --accent: #c26d2d;
+      --accent-soft: #f5d9bf;
+      --good: #246a3d;
+      --bad: #a63d40;
+      --shadow: 0 14px 40px rgba(16, 42, 67, 0.08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(194, 109, 45, 0.16), transparent 24%),
+        linear-gradient(180deg, #fbf7f0 0%, var(--bg) 100%);
+    }
+    .wrap {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+    .panel {
+      background: rgba(255, 250, 242, 0.92);
+      border: 1px solid rgba(217, 203, 183, 0.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      backdrop-filter: blur(8px);
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    h2 {
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    p { margin: 0 0 12px; line-height: 1.5; }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0 0;
+    }
+    .metric {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+    .metric .label {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .metric .value {
+      font-size: clamp(1.3rem, 2vw, 2rem);
+      font-weight: 700;
+    }
+    .metric .subvalue {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .warning {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #fff1dc;
+      border: 1px solid #e9c38f;
+      color: #7c3f12;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .site-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .site-card {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .site-card header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .site-card h3 {
+      font-size: 1.15rem;
+    }
+    .delta {
+      font-size: 0.85rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #7c3f12;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      color: var(--ink);
+      background: #fffdfa;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .control {
+      border-top: 1px dashed rgba(217, 203, 183, 0.8);
+      padding-top: 10px;
+    }
+    .control:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .site-outcomes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .site-outcomes strong {
+      display: block;
+      font-size: 1rem;
+      margin-top: 2px;
+    }
+    .sidebar-stack {
+      display: grid;
+      gap: 18px;
+    }
+    .global-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(217, 203, 183, 0.8);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .bars {
+      display: grid;
+      gap: 10px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 90px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+    .bar-track {
+      height: 14px;
+      background: #efe4d5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d18b4c 0%, #c26d2d 100%);
+      border-radius: 999px;
+    }
+    .note-list {
+      padding-left: 18px;
+      margin: 0;
+      color: var(--muted);
+    }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .action-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font: inherit;
+      background: var(--accent);
+      color: #fff8f1;
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(0.96);
+    }
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(16, 42, 67, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .gate.hidden { display: none; }
+    .gate-card {
+      width: min(460px, 100%);
+      background: #fffaf2;
+      border: 1px solid rgba(217, 203, 183, 0.95);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(16, 42, 67, 0.2);
+      padding: 28px;
+    }
+    .gate-field { margin-top: 18px; }
+    .gate-field input, .physician-toolbar input, .physician-toolbar select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fffdfa;
+      color: var(--ink);
+    }
+    .gate-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .gate-note {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .gate-error {
+      min-height: 1.2em;
+      color: var(--bad);
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+    .physician-shell {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.45fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .physician-toolbar {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .physician-list {
+      display: grid;
+      gap: 8px;
+      max-height: 620px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .physician-button {
+      width: 100%;
+      text-align: left;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fffdfa;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .physician-button.active {
+      border-color: var(--accent);
+      background: #fff1dc;
+    }
+    .physician-button small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+    .physician-detail {
+      background: #fffdfa;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .physician-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .physician-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .compact-metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+    }
+    .compact-metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .compact-metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 1rem;
+    }
+    .physician-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    .detail-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .mini-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    @media (max-width: 1180px) {
+      .hero, .main-grid { grid-template-columns: 1fr; }
+      .site-grid { grid-template-columns: 1fr; }
+      .physician-shell { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .summary-grid, .global-grid, .input-grid, .site-outcomes, .physician-toolbar, .physician-metrics, .physician-edit-grid {
+        grid-template-columns: 1fr;
+      }
+      .bar-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <h2>Restricted View</h2>
+      <p>Enter the shared password to view the TGH strategic modeling dashboard.</p>
+      <div class="gate-field">
+        <label for="gatePassword">Password</label>
+        <input id="gatePassword" type="password" autocomplete="current-password">
+      </div>
+      <div class="gate-actions">
+        <button id="gateSubmit" type="button">Open Dashboard</button>
+      </div>
+      <div class="gate-error" id="gateError"></div>
+      <div class="gate-note">Lightweight page-level screen only. This is not secure document protection.</div>
+    </div>
+  </div>
+  <div class="wrap">
+    <section class="hero">
+      <div class="panel">
+        <div class="meta">Generated 2026-05-06T07:43:36.600263-04:00</div>
+        <h1>TGH Strategic Modeling Dashboard</h1>
+        <p>Adjust site-specific revenue, throughput, hours, and facility assumptions to see the portfolio impact immediately. This first version is built directly from the current ESI workbook snapshot.</p>
+        <p class="meta">Source workbook: CURRENT ESI MODEL.xlsx</p>
+        <div class="summary-grid" id="summaryGrid"></div>
+        <div class="warning">
+          Placeholder: operating margin currently includes only professional service fees as the modeled expense base at present.
+        </div>
+      </div>
+      <div class="panel">
+        <h2>How This Model Thinks</h2>
+        <p>Professional revenue is driven by physician hours, encounters per hour, and NET APC. Facility revenue is driven by discharge rate and facility fee. Costs are separated into direct hourly costs and portfolio-level strategic cost buckets.</p>
+        <p>That makes it easy to test ideas like shifting staffing, changing fee schedules, or pressure-testing margin under different contract assumptions.</p>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="sidebar-stack">
+        <div class="panel">
+          <h2>Site Controls</h2>
+          <div class="site-grid" id="siteGrid"></div>
+        </div>
+        <div class="panel">
+          <h2>Physician & FTE Explorer</h2>
+          <div id="physicianExplorer"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-stack">
+        <div class="panel">
+          <h2>Strategic Assumptions</h2>
+          <div class="global-grid" id="globalControls"></div>
+          <div class="action-row">
+            <button id="resetButton" type="button">Reset To Baseline</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>System View</h2>
+          <table>
+            <tbody id="systemTable"></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h2>Revenue Mix by Site</h2>
+          <div class="bars" id="revenueBars"></div>
+        </div>
+        <div class="panel">
+          <h2>Model Notes</h2>
+          <ul class="note-list" id="notesList"></ul>
+          <div class="footer">Use this as a planning tool, not a replacement for the full contract workbook.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const gatePasswordValue = 'USFEMTGHESI2026';
+    const gateStorageKey = 'tgh-dashboard-gate';
+
+    function unlockGate() {
+      document.getElementById('gate').classList.add('hidden');
+    }
+
+    function checkGate() {
+      if (sessionStorage.getItem(gateStorageKey) === 'open') {
+        unlockGate();
+      }
+    }
+
+    function submitGate() {
+      const input = document.getElementById('gatePassword');
+      const error = document.getElementById('gateError');
+      if (input.value === gatePasswordValue) {
+        sessionStorage.setItem(gateStorageKey, 'open');
+        unlockGate();
+        error.textContent = '';
+        input.value = '';
+        return;
+      }
+      error.textContent = 'Incorrect password.';
+    }
+
+    checkGate();
+    document.getElementById('gateSubmit').addEventListener('click', submitGate);
+    document.getElementById('gatePassword').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        submitGate();
+      }
+    });
+
+    const baseModel = {"sites":[{"name":"Main","encounters":70061.00000000007,"dollarsPerRvu":57.26470588235294,"physicianHours":30472.0,"encountersPerHour":2.299192701496458,"netApc":272.58,"rvuPerEncounter":4.76,"rvus":333490.36000000034,"professionalRevenue":19097227.380000018,"appHours":8840.0,"discharges":33856.0,"dischargeRate":0.4832360371676106,"facilityFee":500.0,"facilityRevenue":16928000.0,"appCostPerHour":100.0},{"name":"BHP","encounters":30437.00000000004,"dollarsPerRvu":60.92565947242206,"physicianHours":10920.000000000002,"encountersPerHour":2.7872710622710657,"netApc":254.06,"rvuPerEncounter":4.17,"rvus":126922.29000000017,"professionalRevenue":7732824.22000001,"appHours":8736.0,"discharges":24401.0,"dischargeRate":0.8016887341065141,"facilityFee":466.02832196052543,"facilityRevenue":11371557.084158782,"appCostPerHour":100.0},{"name":"Kennedy","encounters":17482.99999999999,"dollarsPerRvu":64.46933962264151,"physicianHours":8736.0,"encountersPerHour":2.001259157509156,"netApc":273.35,"rvuPerEncounter":4.24,"rvus":74127.91999999995,"professionalRevenue":4778978.049999997,"appHours":3223.999999999999,"discharges":13668.0,"dischargeRate":0.7817880226505753,"facilityFee":500.0,"facilityRevenue":6834000.0,"appCostPerHour":100.0},{"name":"Peds","encounters":12197.0,"dollarsPerRvu":56.74009900990099,"physicianHours":8736.0,"encountersPerHour":1.39617673992674,"netApc":229.23,"rvuPerEncounter":4.04,"rvus":49275.88,"professionalRevenue":2795918.31,"appHours":0.0,"discharges":10014.0,"dischargeRate":0.8210215626793473,"facilityFee":420.4820603125688,"facilityRevenue":4210707.351970064,"appCostPerHour":100.0},{"name":"Brooksville","encounters":28718.000000000015,"dollarsPerRvu":46.62162162162162,"physicianHours":8760.0,"encountersPerHour":3.2783105022831065,"netApc":207.0,"rvuPerEncounter":4.44,"rvus":127507.92000000007,"professionalRevenue":5944626.000000003,"appHours":8759.999999999995,"discharges":21074.0,"dischargeRate":0.7338254753116509,"facilityFee":379.7050407219899,"facilityRevenue":8001904.028175215,"appCostPerHour":110.00000000000001},{"name":"Spring Hill","encounters":32135.000000000004,"dollarsPerRvu":48.27586206896552,"physicianHours":11680.0,"encountersPerHour":2.751284246575343,"netApc":210.0,"rvuPerEncounter":4.35,"rvus":139787.25,"professionalRevenue":6748350.000000001,"appHours":8759.999999999995,"discharges":24680.0,"dischargeRate":0.7680099579897307,"facilityFee":385.2080123266564,"facilityRevenue":9506933.74422188,"appCostPerHour":110.00000000000001},{"name":"CRMC","encounters":25038.000000000007,"dollarsPerRvu":44.03470715835141,"physicianHours":11680.0,"encountersPerHour":2.1436643835616445,"netApc":203.0,"rvuPerEncounter":4.61,"rvus":115425.18000000004,"professionalRevenue":5082714.000000002,"appHours":11680.000000000002,"discharges":16865.0,"dischargeRate":0.6735761642303696,"facilityFee":372.36774524910123,"facilityRevenue":6279982.023626092,"appCostPerHour":110.00000000000001},{"name":"CRFS","encounters":24016.0,"dollarsPerRvu":44.72361809045226,"physicianHours":11680.0,"encountersPerHour":2.0561643835616437,"netApc":178.0,"rvuPerEncounter":3.98,"rvus":95583.68,"professionalRevenue":4274848.0,"appHours":8759.999999999995,"discharges":21253.0,"dischargeRate":0.8849516988674218,"facilityFee":326.50964854354686,"facilityRevenue":6939309.5604960015,"appCostPerHour":110.00000000000001}],"physicians":[{"id":"physician-0","name":"J. A.","kind":"Named Physician","status":"Existing","adminFte":0.6666666666666667,"educationFte":0.0013708229313363822,"clinicalFte":0.3333333333333333,"fte":1.0,"annualClinicalHours":480.0,"totalClinicalHours":544.75,"overContractHours":64.75,"weightedExtraBaseRate":157.37035337310692,"maxAnnualHours":0.0,"ucsSalary":81300.0,"asfSalary":214471.56,"ucsFringe":26829.0,"asfFringe":40684.871412,"incentiveExpense":57558.4973728574,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":98590.51999999999,"extraHoursExpense":11185.26703912345,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":43065.08468,"totalExpense":443852.09582398087,"funding":{"clinicalIncentives":132421.0,"clinicalBase":85572.5,"stipends":296502.0,"umeGme":498.0,"otherUsf":0.0},"totalFunding":514993.5,"netPosition":71141.40417601913,"shiftHours":{"TGH Main Day":275.75,"TGH Main Midday":24.0,"TGH Main Night":72.0,"Pivot Day":103.0,"Pivot Night":70.0},"stipends":[{"description":"J. A., DO- Admin Support","amount":106422.0},{"description":"J. A., DO- Poison Center Director ","amount":190080.0}],"gmeFunding":0.0,"umeFunding":498.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":18900.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-1","name":"J. B.","kind":"Named Physician","status":"Existing","adminFte":0.09388912927134858,"educationFte":0.49006773382542107,"clinicalFte":0.5666666666666667,"fte":1.0,"annualClinicalHours":816.0,"totalClinicalHours":1198.5,"overContractHours":382.5,"weightedExtraBaseRate":160.8448060075094,"maxAnnualHours":1080.0,"ucsSalary":70000.0,"asfSalary":213487.0,"ucsFringe":23100.0,"asfFringe":38689.394100000005,"incentiveExpense":132117.60012157552,"signOnBonus":0.0,"clinicalBenefits":35013.98999,"baseSalaryExpense":160642.63333333333,"extraHoursExpense":67533.94890957446,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":21043.576333333334,"totalExpense":556750.84313115,"funding":{"clinicalIncentives":301398.5,"clinicalBase":198327.5,"stipends":32417.7,"umeGme":169208.82,"otherUsf":0.0},"totalFunding":701352.52,"netPosition":144601.67686885002,"shiftHours":{"TGH Main Day":12.0,"TGH Main Night":1111.0,"Pivot Night":75.5},"stipends":[{"description":"Core F. . Stipend","amount":32417.7}],"gmeFunding":41882.83,"umeFunding":127325.98999999999,"fundingNotes":"UME MS3 Clerkship Director New Funding & Specialty EPA Lead","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":20385.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-2","name":"J. B.","kind":"Named Physician","status":"New","adminFte":0.11765539557924468,"educationFte":0.1812169488749506,"clinicalFte":0.85,"fte":1.0,"annualClinicalHours":1224.0,"totalClinicalHours":1663.0,"overContractHours":439.0,"weightedExtraBaseRate":173.57411304870715,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":220645.0,"ucsFringe":23100.0,"asfFringe":41288.0165,"incentiveExpense":148226.58190000005,"signOnBonus":0.0,"clinicalBenefits":54729.814025,"baseSalaryExpense":247048.25,"extraHoursExpense":83643.68140927539,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":28881.98,"totalExpense":598726.1798092754,"funding":{"clinicalIncentives":408539.5,"clinicalBase":294417.5,"stipends":41771.55,"umeGme":64338.0,"otherUsf":0.0},"totalFunding":809066.55,"netPosition":210340.3701907246,"shiftHours":{"Kennedy Night":336.0,"TGH Main Night":1160.75,"Pivot Day":8.0,"Pivot Night":158.25},"stipends":[{"description":"Associate Program Director","amount":41771.55}],"gmeFunding":64338.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":42727.5,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-3","name":"D. D.","kind":"Named Physician","status":"Existing","adminFte":0.13707745215904293,"educationFte":0.009484998148004888,"clinicalFte":0.5208333333333334,"fte":0.75,"annualClinicalHours":750.0,"totalClinicalHours":751.5,"overContractHours":1.5,"weightedExtraBaseRate":154.56753160345977,"maxAnnualHours":0.0,"ucsSalary":52500.0,"asfSalary":166400.0,"ucsFringe":17325.0,"asfFringe":26400.24895948104,"incentiveExpense":55118.067500000005,"signOnBonus":0.0,"clinicalBenefits":28767.31288878188,"baseSalaryExpense":114010.41666666667,"extraHoursExpense":254.50316916167665,"malCme":12322.9,"deanTax":10000.0,"departmentOverhead":15001.04166666667,"totalExpense":330320.7196286427,"funding":{"clinicalIncentives":180409.0,"clinicalBase":115780.0,"stipends":36000.0,"umeGme":2491.0,"otherUsf":0.0},"totalFunding":334680.0,"netPosition":4359.280371357279,"shiftHours":{"TGH Main Day":496.0,"TGH Main Midday":24.0,"TGH Main Night":64.0,"Pivot Day":139.5,"Pivot Night":28.0},"stipends":[{"description":"Associate Medical Director Poison Control","amount":36000.0}],"gmeFunding":0.0,"umeFunding":2491.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":7560.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-4","name":"C. D.","kind":"Named Physician","status":"Existing","adminFte":1.040797659571984,"educationFte":0.7196397300503891,"clinicalFte":0.3333333333333333,"fte":1.0,"annualClinicalHours":480.0,"totalClinicalHours":646.0,"overContractHours":166.0,"weightedExtraBaseRate":150.1857585139319,"maxAnnualHours":536.4,"ucsSalary":102700.0,"asfSalary":214926.0,"ucsFringe":33891.0,"asfFringe":40729.2702,"incentiveExpense":90177.84119624025,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":105875.33333333333,"extraHoursExpense":27366.57858204334,"malCme":13822.9,"deanTax":10000.0,"departmentOverhead":54807.30733333333,"totalExpense":523613.5899782837,"funding":{"clinicalIncentives":152536.0,"clinicalBase":96980.0,"stipends":396944.0,"umeGme":282276.0,"otherUsf":11305.0},"totalFunding":940041.0,"netPosition":416427.4100217163,"shiftHours":{"TGH Main Day":638.0,"Pivot Day":8.0},"stipends":[{"description":"Administrative Support","amount":165203.0},{"description":"Residency Program Director","amount":176046.0},{"description":"Ultrasound Fellowship Director","amount":55695.0}],"gmeFunding":275898.0,"umeFunding":6378.0,"fundingNotes":"","historical":{"historicalRvus":246.0,"historicalHours":254.0,"rvusPerHour":2032.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-5","name":"A. F.","kind":"Named Physician","status":"New","adminFte":0.0,"educationFte":0.15294707072806868,"clinicalFte":0.85,"fte":1.0,"annualClinicalHours":1224.0,"totalClinicalHours":1712.25,"overContractHours":488.25,"weightedExtraBaseRate":221.3096802452913,"maxAnnualHours":1440.0,"ucsSalary":70000.0,"asfSalary":244754.47719166515,"ucsFringe":23100.0,"asfFringe":43643.51242162569,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":56731.98555838184,"baseSalaryExpense":267541.30561291537,"extraHoursExpense":118611.37127956637,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":26754.13056129154,"totalExpense":511932.2608928572,"funding":{"clinicalIncentives":378937.5,"clinicalBase":378937.5,"stipends":0,"umeGme":58349.0,"otherUsf":0.0},"totalFunding":816224.0,"netPosition":304291.7391071428,"shiftHours":{"TGH Main Peds Day":992.0,"TGH Main Peds Night":720.25},"stipends":[],"gmeFunding":0.0,"umeFunding":58349.0,"fundingNotes":"","historical":{"historicalRvus":230.0,"historicalHours":230.0,"rvusPerHour":165657.5,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-6","name":"J. G.","kind":"Named Physician","status":"Existing","adminFte":0.18952330490783853,"educationFte":0.19522044813802128,"clinicalFte":0.8,"fte":1.0,"annualClinicalHours":1152.0,"totalClinicalHours":1125.5,"overContractHours":-26.5,"weightedExtraBaseRate":165.0,"maxAnnualHours":1296.0,"ucsSalary":80000.0,"asfSalary":185000.0,"ucsFringe":26400.0,"asfFringe":37940.5,"incentiveExpense":75662.8708286316,"signOnBonus":0.0,"clinicalBenefits":51472.4,"baseSalaryExpense":212000.0,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":29911.529300000002,"totalExpense":416826.2708286316,"funding":{"clinicalIncentives":107256.0,"clinicalBase":180080.0,"stipends":62417.7,"umeGme":64294.0,"otherUsf":0.0},"totalFunding":414047.7,"netPosition":-2778.5708286315785,"shiftHours":{"Pivot Day":1125.5},"stipends":[{"description":"Core F. . Stipend","amount":32417.7},{"description":"Education Director","amount":30000.0}],"gmeFunding":62766.0,"umeFunding":1528.0,"fundingNotes":"","historical":{"historicalRvus":246.0,"historicalHours":254.0,"rvusPerHour":285877.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-7","name":"V. G.","kind":"Named Physician","status":"New","adminFte":0.25938224300854285,"educationFte":0.0,"clinicalFte":0.6097222222222223,"fte":1.0,"annualClinicalHours":878.0,"totalClinicalHours":709.4200000000001,"overContractHours":-168.57999999999993,"weightedExtraBaseRate":179.57549829438133,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":150994.85880756623,"ucsFringe":23100.0,"asfFringe":38384.0,"incentiveExpense":23373.106900000002,"signOnBonus":0.0,"clinicalBenefits":37488.16111111111,"baseSalaryExpense":134745.47641183552,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":13474.547641183553,"totalExpense":317674.86570756626,"funding":{"clinicalIncentives":196318.5875024668,"clinicalBase":127144.45,"stipends":0,"umeGme":0.0,"otherUsf":73270.0},"totalFunding":396733.0375024668,"netPosition":79058.17179490055,"shiftHours":{"Brandon Day":111.67,"Brandon Night":10.0,"Kennedy Day":144.0,"Kennedy Night":48.0,"TGH Main Day":260.5,"TGH Main Midday":32.0,"TGH Main Night":20.0,"Pivot Day":70.0,"Pivot Night":13.25},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":3577.5,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-8","name":"A. H.","kind":"Named Physician","status":"Existing","adminFte":0.16999427693437033,"educationFte":0.1245028337370751,"clinicalFte":0.84375,"fte":1.0,"annualClinicalHours":1215.0,"totalClinicalHours":1267.25,"overContractHours":52.25,"weightedExtraBaseRate":174.20694417044783,"maxAnnualHours":1296.0,"ucsSalary":70000.0,"asfSalary":199549.0,"ucsFringe":23100.0,"asfFringe":39230.9963,"incentiveExpense":65440.852565170266,"signOnBonus":0.0,"clinicalBenefits":52591.778128125,"baseSalaryExpense":227431.96875,"extraHoursExpense":9991.608796680803,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":30939.61389375,"totalExpense":419135.3576618511,"funding":{"clinicalIncentives":305868.25,"clinicalBase":220608.75,"stipends":56417.7,"umeGme":41320.0,"otherUsf":0.0},"totalFunding":624214.7,"netPosition":205079.34233814885,"shiftHours":{"Brandon Day":123.0,"Brandon Night":131.0,"Kennedy Day":72.0,"Kennedy Night":68.0,"TGH Main Day":460.0,"TGH Main Midday":64.0,"TGH Main Night":135.0,"Pivot Day":166.0,"Pivot Night":48.25},"stipends":[{"description":"Core F. . Stipend","amount":32417.7},{"description":"Residency Ultrasound Director","amount":24000.0}],"gmeFunding":41320.0,"umeFunding":0.0,"fundingNotes":"Removed UME Funding $2,824, no longer teaching US UME course- KP","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":13027.5,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-9","name":"C. H.","kind":"Named Physician","status":"Existing","adminFte":0.1140506476164948,"educationFte":0.0,"clinicalFte":0.6666666666666666,"fte":0.7807173142831614,"annualClinicalHours":960.0,"totalClinicalHours":883.0799999999999,"overContractHours":-76.92000000000007,"weightedExtraBaseRate":169.6981020972053,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":194999.63386148482,"ucsFringe":23100.0,"asfFringe":27549.604019681123,"incentiveExpense":54152.88860000001,"signOnBonus":0.0,"clinicalBenefits":39543.02281975106,"baseSalaryExpense":176666.4225743232,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":21266.642257432322,"totalExpense":381625.02648116596,"funding":{"clinicalIncentives":228999.63386148482,"clinicalBase":150262.0,"stipends":36000.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":415261.6338614848,"netPosition":33636.60738031886,"shiftHours":{"Brandon Night":171.0,"Kennedy Day":12.0,"Kennedy Night":16.0,"TGH Main Day":365.08,"TGH Main Midday":72.0,"TGH Main Night":136.0,"Pivot Day":55.0,"Pivot Night":56.0},"stipends":[{"description":"Associate Medical Director Poison Control","amount":36000.0}],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":15120.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-10","name":"J. K.","kind":"Named Physician","status":"Existing","adminFte":0.4719551091905513,"educationFte":0.33584033950118913,"clinicalFte":0.45,"fte":1.0,"annualClinicalHours":648.0,"totalClinicalHours":898.0,"overContractHours":250.0,"weightedExtraBaseRate":165.13919821826283,"maxAnnualHours":1080.0,"ucsSalary":80000.0,"asfSalary":227570.0,"ucsFringe":26400.0,"asfFringe":41964.589,"incentiveExpense":110125.368226721,"signOnBonus":0.0,"clinicalBenefits":30764.065050000005,"baseSalaryExpense":138406.5,"extraHoursExpense":45318.32447104678,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":23172.93675,"totalExpense":543201.1816977678,"funding":{"clinicalIncentives":216887.0,"clinicalBase":148235.0,"stipends":74189.25,"umeGme":126254.0,"otherUsf":103235.0},"totalFunding":668800.25,"netPosition":125599.06830223219,"shiftHours":{"Brandon Day":111.0,"Brandon Night":53.0,"Kennedy Day":12.0,"TGH Main Day":480.0,"TGH Main Midday":72.0,"TGH Main Night":65.0,"Pivot Day":77.0,"Pivot Night":28.0},"stipends":[{"description":"Associate Program Director","amount":41771.55},{"description":"Core F. . Stipend","amount":32417.7}],"gmeFunding":105658.0,"umeFunding":20596.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":7560.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-11","name":"M. L.","kind":"Named Physician","status":"New","adminFte":1.0,"educationFte":0.0,"clinicalFte":0.0,"fte":1.0,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{}},{"id":"physician-12","name":"L. M.","kind":"Named Physician","status":"Existing","adminFte":0.0,"educationFte":0.16005316491663343,"clinicalFte":0.9,"fte":1.0,"annualClinicalHours":1296.0,"totalClinicalHours":1144.17,"overContractHours":-151.82999999999993,"weightedExtraBaseRate":192.970187996539,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":223325.0655232138,"ucsFringe":23100.0,"asfFringe":42852.32539843227,"incentiveExpense":21175.8217,"signOnBonus":0.0,"clinicalBenefits":59357.09285858904,"baseSalaryExpense":263992.55897089245,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":26399.255897089246,"totalExpense":392276.11262164614,"funding":{"clinicalIncentives":308712.1636435145,"clinicalBase":221160.7,"stipends":0,"umeGme":57503.4835,"otherUsf":0.0},"totalFunding":587376.3471435144,"netPosition":195100.2345218683,"shiftHours":{"Brandon Day":147.17000000000002,"Brandon Night":318.0,"Kennedy Day":170.0,"Kennedy Night":48.0,"TGH Main Day":114.0,"TGH Main Midday":16.0,"TGH Main Night":180.0,"Pivot Day":106.0,"Pivot Night":45.0},"stipends":[],"gmeFunding":0.0,"umeFunding":57503.4835,"fundingNotes":"New Clerkship Funding","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":12150.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-13","name":"D. M.","kind":"Named Physician","status":"New","adminFte":0.0,"educationFte":0.13816797131528885,"clinicalFte":0.8600000000000001,"fte":1.0,"annualClinicalHours":1238.4,"totalClinicalHours":1039.1,"overContractHours":-199.30000000000018,"weightedExtraBaseRate":196.5444134347031,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":209407.36851482955,"ucsFringe":23100.0,"asfFringe":44092.495,"incentiveExpense":21175.82,"signOnBonus":0.0,"clinicalBenefits":57785.5457,"baseSalaryExpense":240290.33692275343,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":24029.033692275345,"totalExpense":379598.5835148296,"funding":{"clinicalIncentives":292166.85159753636,"clinicalBase":204500.55,"stipends":0,"umeGme":47889.0,"otherUsf":0.0},"totalFunding":544556.4015975364,"netPosition":164957.81808270683,"shiftHours":{"Brandon Day":158.01999999999998,"Brandon Night":326.58,"Kennedy Day":144.0,"Kennedy Night":72.0,"TGH Main Day":114.25,"TGH Main Midday":33.0,"TGH Main Night":119.25,"Pivot Day":65.0,"Pivot Night":7.0},"stipends":[],"gmeFunding":0.0,"umeFunding":47889.0,"fundingNotes":"Doctoring 3 and Integration Director","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":1890.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-14","name":"R. M.","kind":"Named Physician","status":"Existing","adminFte":0.7586330596234083,"educationFte":0.0,"clinicalFte":0.20416666666666666,"fte":1.0,"annualClinicalHours":294.0,"totalClinicalHours":72.0,"overContractHours":-222.0,"weightedExtraBaseRate":165.0,"maxAnnualHours":0.0,"ucsSalary":327326.0,"asfSalary":56742.0,"ucsFringe":108017.58,"asfFringe":18643.0194,"incentiveExpense":12642.0,"signOnBonus":0.0,"clinicalBenefits":25859.8723775,"baseSalaryExpense":78413.88333333333,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":8547.113283333332,"totalExpense":535193.4994,"funding":{"clinicalIncentives":54342.0,"clinicalBase":11520.0,"stipends":0,"umeGme":0.0,"otherUsf":387455.60000000003},"totalFunding":453317.60000000003,"netPosition":-81875.89939999994,"shiftHours":{"Pivot Day":72.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":246.0,"historicalHours":254.0,"rvusPerHour":18288.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-15","name":"T. N.","kind":"Named Physician","status":"Existing","adminFte":0.18079457695411466,"educationFte":0.0,"clinicalFte":0.4,"fte":1.0,"annualClinicalHours":576.0,"totalClinicalHours":194.0,"overContractHours":-382.0,"weightedExtraBaseRate":156.46907216494844,"maxAnnualHours":0.0,"ucsSalary":80000.0,"asfSalary":266703.0,"ucsFringe":26400.0,"asfFringe":45787.8831,"incentiveExpense":19727.61712989942,"signOnBonus":0.0,"clinicalBenefits":28875.153240000003,"baseSalaryExpense":138681.2,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":15116.250800000002,"totalExpense":450441.40022989945,"funding":{"clinicalIncentives":106342.18556701031,"clinicalBase":30255.0,"stipends":0,"umeGme":0.0,"otherUsf":75733.2},"totalFunding":212330.38556701032,"netPosition":-238111.01466288912,"shiftHours":{"Brandon Day":8.0,"TGH Main Day":111.0,"TGH Main Midday":24.0,"TGH Main Night":12.0,"Pivot Day":32.0,"Pivot Night":7.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":1890.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-16","name":"E. O.","kind":"Named Physician","status":"Existing","adminFte":0.6542855917722653,"educationFte":0.1293204976160645,"clinicalFte":0.3333333333333333,"fte":1.0,"annualClinicalHours":480.0,"totalClinicalHours":693.0,"overContractHours":213.0,"weightedExtraBaseRate":154.37950937950936,"maxAnnualHours":576.0,"ucsSalary":167500.0,"asfSalary":167500.0,"ucsFringe":55275.0,"asfFringe":35334.25,"incentiveExpense":65779.65754908141,"signOnBonus":0.0,"clinicalBenefits":30203.083333333332,"baseSalaryExpense":111666.66666666666,"extraHoursExpense":36095.48852597402,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":18242.421666666665,"totalExpense":539307.2960750555,"funding":{"clinicalIncentives":166388.0,"clinicalBase":106790.0,"stipends":55695.0,"umeGme":55040.0,"otherUsf":222775.0},"totalFunding":606688.0,"netPosition":67380.70392494451,"shiftHours":{"TGH Main Day":496.0,"TGH Main Midday":16.0,"TGH Main Night":44.0,"Pivot Day":83.0,"Pivot Night":54.0},"stipends":[{"description":"Social Medicine Fellowship Director","amount":55695.0}],"gmeFunding":41320.0,"umeFunding":13720.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":14580.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-17","name":"A. P.","kind":"Named Physician","status":"New","adminFte":0.11581648845734162,"educationFte":0.0,"clinicalFte":0.7472222222222222,"fte":0.75,"annualClinicalHours":1076.0,"totalClinicalHours":1076.5,"overContractHours":0.5,"weightedExtraBaseRate":188.69948908499765,"maxAnnualHours":0.0,"ucsSalary":52500.0,"asfSalary":179038.48949486975,"ucsFringe":17325.0,"asfFringe":35828.2710582443,"incentiveExpense":43954.05929999999,"signOnBonus":0.0,"clinicalBenefits":39717.30531852144,"baseSalaryExpense":173010.70465033324,"extraHoursExpense":103.56771458430096,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":17301.070465033325,"totalExpense":340572.2875676984,"funding":{"clinicalIncentives":261095.0,"clinicalBase":203415.0,"stipends":0,"umeGme":0.0,"otherUsf":32972.0},"totalFunding":497482.0,"netPosition":156909.7124323016,"shiftHours":{"Brandon Day":123.0,"Brandon Night":265.5,"Kennedy Day":120.0,"Kennedy Night":78.0,"TGH Main Day":247.0,"TGH Main Midday":40.0,"TGH Main Night":104.0,"Pivot Day":48.0,"Pivot Night":51.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":13770.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-18","name":"J. P.","kind":"Named Physician","status":"Existing","adminFte":0.20896564876506551,"educationFte":0.128041243941304,"clinicalFte":0.8,"fte":1.0,"annualClinicalHours":1152.0,"totalClinicalHours":1391.5,"overContractHours":239.5,"weightedExtraBaseRate":223.05425799496948,"maxAnnualHours":1296.0,"ucsSalary":80000.0,"asfSalary":235680.0,"ucsFringe":26400.0,"asfFringe":42756.936,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":55325.548800000004,"baseSalaryExpense":252544.0,"extraHoursExpense":58640.77483075817,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":36292.825300000004,"totalExpense":455300.6108307582,"funding":{"clinicalIncentives":311630.0,"clinicalBase":310340.0,"stipends":80417.7,"umeGme":49275.0,"otherUsf":0.0},"totalFunding":751662.7,"netPosition":296362.0891692418,"shiftHours":{"Kennedy Day":60.0,"Kennedy Night":24.0,"Pivot Day":8.0,"Pivot Night":7.0,"TGH Main Peds Day":488.0,"TGH Main Peds Night":804.5},"stipends":[{"description":"Core F. . Stipend","amount":32417.7},{"description":"TGH Peds Director ","amount":48000.0}],"gmeFunding":41320.0,"umeFunding":7955.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":1890.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-19","name":"C. P.","kind":"Named Physician","status":"Existing","adminFte":0.5228876050783425,"educationFte":0.0,"clinicalFte":0.625,"fte":1.0,"annualClinicalHours":900.0,"totalClinicalHours":311.0,"overContractHours":-589.0,"weightedExtraBaseRate":183.40836012861732,"maxAnnualHours":0.0,"ucsSalary":160546.0,"asfSalary":160547.0,"ucsFringe":52980.18,"asfFringe":34286.4329,"incentiveExpense":17333.13174043666,"signOnBonus":0.0,"clinicalBenefits":54541.633062500005,"baseSalaryExpense":200683.125,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":21874.460625,"totalExpense":437515.6446404367,"funding":{"clinicalIncentives":184781.5241157556,"clinicalBase":57200.0,"stipends":0,"umeGme":0.0,"otherUsf":213526.18000000002},"totalFunding":455507.7041157556,"netPosition":17992.059475318936,"shiftHours":{"Brandon Day":32.0,"Brandon Night":72.0,"Kennedy Night":28.0,"TGH Main Day":45.0,"TGH Main Midday":24.0,"TGH Main Night":64.0,"Pivot Day":32.0,"Pivot Night":14.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":3780.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-20","name":"M. R.","kind":"Named Physician","status":"New","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.4,"fte":0.5,"annualClinicalHours":576.0,"totalClinicalHours":576.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":35000.0,"asfSalary":100831.0,"ucsFringe":11550.0,"asfFringe":25287.382400000002,"incentiveExpense":41280.0,"signOnBonus":30000.0,"clinicalBenefits":14734.952960000002,"baseSalaryExpense":54332.4,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":5433.240000000001,"totalExpense":255771.2824,"funding":{"clinicalIncentives":140880.0,"clinicalBase":110040.0,"stipends":0,"umeGme":41320.0,"otherUsf":0.0},"totalFunding":292240.0,"netPosition":36468.7176,"shiftHours":{"Brandon Day":120.0,"Brandon Night":120.0,"Kennedy Day":48.0,"Kennedy Night":48.0,"TGH Main Day":120.0,"TGH Main Night":120.0},"stipends":[],"gmeFunding":41320.0,"umeFunding":0.0,"fundingNotes":"","historical":{}},{"id":"physician-21","name":"N. R.","kind":"Named Physician","status":"Existing","adminFte":0.19842976853444244,"educationFte":0.15641888209217805,"clinicalFte":0.6034722222222222,"fte":0.75,"annualClinicalHours":869.0,"totalClinicalHours":770.0,"overContractHours":-99.0,"weightedExtraBaseRate":172.53896103896105,"maxAnnualHours":936.0,"ucsSalary":52500.0,"asfSalary":160116.0,"ucsFringe":17325.0,"asfFringe":34221.4812,"incentiveExpense":56731.27734815378,"signOnBonus":0.0,"clinicalBenefits":31106.8695575,"baseSalaryExpense":128307.84999999999,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":19699.08495,"totalExpense":332716.65854815376,"funding":{"clinicalIncentives":201629.35714285716,"clinicalBase":132860.0,"stipends":52417.7,"umeGme":41320.0,"otherUsf":0.0},"totalFunding":428227.0571428572,"netPosition":95510.39859470341,"shiftHours":{"Brandon Day":76.0,"Brandon Night":38.0,"Kennedy Day":96.0,"Kennedy Night":12.0,"TGH Main Day":256.0,"TGH Main Midday":65.0,"TGH Main Night":86.0,"Pivot Day":85.0,"Pivot Night":56.0},"stipends":[{"description":"Core F. . Stipend","amount":32417.7},{"description":"Residency Simulation Director","amount":20000.0}],"gmeFunding":41320.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":15120.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-22","name":"D. R.","kind":"Named Physician","status":"Existing","adminFte":0.17811132765036844,"educationFte":0.07308007392847411,"clinicalFte":0.8201388888888889,"fte":1.0,"annualClinicalHours":1181.0,"totalClinicalHours":1181.0,"overContractHours":0.0,"weightedExtraBaseRate":186.08806096528366,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":250703.0,"ucsFringe":23100.0,"asfFringe":42567.70930764939,"incentiveExpense":99034.95989999999,"signOnBonus":0.0,"clinicalBenefits":53856.64214745412,"baseSalaryExpense":263021.0020833333,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":26302.100208333333,"totalExpense":497228.56920764945,"funding":{"clinicalIncentives":292467.0,"clinicalBase":222685.0,"stipends":0,"umeGme":28236.0,"otherUsf":68817.0},"totalFunding":612205.0,"netPosition":114976.43079235055,"shiftHours":{"Brandon Night":332.0,"Kennedy Day":24.0,"Kennedy Night":168.0,"TGH Main Day":60.0,"TGH Main Night":583.0,"Pivot Night":14.0},"stipends":[],"gmeFunding":0.0,"umeFunding":28236.0,"fundingNotes":"Doctoring 1","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":3780.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-23","name":"N. R.","kind":"Named Physician","status":"Existing","adminFte":0.38525467134727376,"educationFte":0.15073591940728526,"clinicalFte":0.4,"fte":0.75,"annualClinicalHours":576.0,"totalClinicalHours":753.9200000000001,"overContractHours":177.92000000000007,"weightedExtraBaseRate":220.8245569821732,"maxAnnualHours":936.0,"ucsSalary":52500.0,"asfSalary":168771.0,"ucsFringe":17325.0,"asfFringe":35525.7897,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":88508.40000000001,"extraHoursExpense":43127.65075418507,"malCme":12322.9,"deanTax":10000.0,"departmentOverhead":21158.5459,"totalExpense":329572.34045418515,"funding":{"clinicalIncentives":166484.05,"clinicalBase":166484.05,"stipends":105606.7,"umeGme":41320.0,"otherUsf":0.0},"totalFunding":479894.8,"netPosition":150322.45954581484,"shiftHours":{"TGH Main Peds Day":461.17,"TGH Main Peds Night":292.75},"stipends":[{"description":"Administrative Support","amount":17494.0},{"description":"Core F. . Stipend","amount":32417.7},{"description":"Simulation Fellowship Director","amount":55695.0}],"gmeFunding":41320.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":230.0,"historicalHours":230.0,"rvusPerHour":67332.5,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-24","name":"J. R.","kind":"Named Physician","status":"New","adminFte":0.48566812279546456,"educationFte":0.0,"clinicalFte":0.6,"fte":1.0,"annualClinicalHours":864.0,"totalClinicalHours":864.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":133514.0,"asfSalary":154655.99999999997,"ucsFringe":44059.62,"asfFringe":33398.6592,"incentiveExpense":57792.0,"signOnBonus":60000.0,"clinicalBenefits":46474.96752,"baseSalaryExpense":172902.0,"extraHoursExpense":0.0,"malCme":12322.9,"deanTax":10000.0,"departmentOverhead":17290.2,"totalExpense":495743.1792,"funding":{"clinicalIncentives":206208.0,"clinicalBase":154560.0,"stipends":0,"umeGme":0.0,"otherUsf":177574.0},"totalFunding":538342.0,"netPosition":42598.82079999999,"shiftHours":{"Brandon Day":96.0,"Brandon Night":96.0,"Kennedy Day":96.0,"Kennedy Night":96.0,"TGH Main Day":480.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{}},{"id":"physician-25","name":"R. S.","kind":"Named Physician","status":"Existing","adminFte":0.75785016696132,"educationFte":0.04244923901688105,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":52500.0,"asfSalary":120364.0,"ucsFringe":17325.0,"asfFringe":25810.1607,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":43135.1607,"baseSalaryExpense":172864.0,"extraHoursExpense":0.0,"malCme":5000.0,"deanTax":8184.75,"departmentOverhead":33655.9,"totalExpense":220999.1607,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":163695.0,"umeGme":9169.0,"otherUsf":0.0},"totalFunding":172864.0,"netPosition":-48135.16070000001,"shiftHours":{},"stipends":[{"description":"FSED-Med Director","amount":108000.0},{"description":"HALM Fellowship Director","amount":55695.0}],"gmeFunding":0.0,"umeFunding":9169.0,"fundingNotes":"","historical":{"historicalRvus":220.0,"historicalHours":220.0,"rvusPerHour":54595.2,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-26","name":"R. S.","kind":"Named Physician","status":"Existing","adminFte":0.324726950394913,"educationFte":0.2591005178053889,"clinicalFte":0.6298611111111111,"fte":1.0,"annualClinicalHours":907.0,"totalClinicalHours":1245.25,"overContractHours":338.25,"weightedExtraBaseRate":164.7841798835575,"maxAnnualHours":1152.0,"ucsSalary":80000.0,"asfSalary":253374.0,"ucsFringe":26400.0,"asfFringe":44485.639800000004,"incentiveExpense":128271.53124601001,"signOnBonus":0.0,"clinicalBenefits":44648.10784625,"baseSalaryExpense":209979.31805555554,"extraHoursExpense":61183.87575782974,"malCme":12322.9,"deanTax":10000.0,"departmentOverhead":37196.61166805556,"totalExpense":606037.9468038398,"funding":{"clinicalIncentives":307932.75,"clinicalBase":208991.25,"stipends":131274.0,"umeGme":104743.88200000001,"otherUsf":0.0},"totalFunding":752941.882,"netPosition":146903.93519616022,"shiftHours":{"Brandon Day":10.0,"Brandon Night":12.0,"Kennedy Day":29.0,"Kennedy Night":54.0,"TGH Main Day":135.0,"TGH Main Midday":55.0,"TGH Main Night":795.75,"Pivot Day":37.0,"Pivot Night":117.5},"stipends":[{"description":"Assistant Medical Dir. TGH ED","amount":30000.0},{"description":"EMS Fellowship Director","amount":55695.0},{"description":"Tampa Fire Medical Director","amount":45579.0}],"gmeFunding":96817.88200000001,"umeFunding":7926.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":31725.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-27","name":"M. S.","kind":"Named Physician","status":"New","adminFte":0.0,"educationFte":0.15599027541401594,"clinicalFte":0.8,"fte":1.0,"annualClinicalHours":1152.0,"totalClinicalHours":1152.0,"overContractHours":0.0,"weightedExtraBaseRate":107.50000000000001,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":254177.0,"ucsFringe":23100.0,"asfFringe":44564.0929,"incentiveExpense":20640.0,"signOnBonus":60000.0,"clinicalBenefits":54131.274320000004,"baseSalaryExpense":259341.6,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":25934.160000000003,"totalExpense":484303.9929,"funding":{"clinicalIncentives":300000.0,"clinicalBase":280800.0,"stipends":0,"umeGme":61123.4,"otherUsf":0.0},"totalFunding":641923.4,"netPosition":157619.4071,"shiftHours":{"Brandon Day":240.0,"Brandon Night":240.0,"Kennedy Day":48.0,"Kennedy Night":48.0,"Brooksville & Spring Hill Day":576.0},"stipends":[],"gmeFunding":0.0,"umeFunding":61123.4,"fundingNotes":"Assistant Medical Director, Experiential Learning and Simulation, MCOM","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":13500.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-28","name":"Z. S.","kind":"Named Physician","status":"New","adminFte":0.1601169849937326,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1567.0,"overContractHours":127.0,"weightedExtraBaseRate":196.9272495213784,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":269440.4078501107,"ucsFringe":23100.0,"asfFringe":41139.439122588825,"incentiveExpense":41695.87890000001,"signOnBonus":0.0,"clinicalBenefits":64239.439122588825,"baseSalaryExpense":339440.4078501107,"extraHoursExpense":27453.214308551367,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":33944.04078501107,"totalExpense":484651.84018125094,"funding":{"clinicalIncentives":379445.0,"clinicalBase":309155.0,"stipends":0,"umeGme":0.0,"otherUsf":64636.0},"totalFunding":753236.0,"netPosition":268584.15981874906,"shiftHours":{"Brandon Day":66.0,"Brandon Night":498.0,"Kennedy Day":156.0,"Kennedy Night":292.0,"TGH Main Day":133.0,"TGH Main Midday":48.0,"TGH Main Night":223.0,"Pivot Day":109.0,"Pivot Night":42.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":11340.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-29","name":"A. T.","kind":"Named Physician","status":"Existing","adminFte":0.25112421643741667,"educationFte":0.2780302181948941,"clinicalFte":0.5833333333333334,"fte":1.0,"annualClinicalHours":840.0,"totalClinicalHours":1215.0,"overContractHours":375.0,"weightedExtraBaseRate":156.0493827160494,"maxAnnualHours":1296.0,"ucsSalary":80000.0,"asfSalary":221760.0,"ucsFringe":26400.0,"asfFringe":41396.952000000005,"incentiveExpense":130150.73048837658,"signOnBonus":0.0,"clinicalBenefits":39548.22200000001,"baseSalaryExpense":176026.6666666667,"extraHoursExpense":64235.77777777778,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":29302.61896666667,"totalExpense":575766.3602661544,"funding":{"clinicalIncentives":295340.0,"clinicalBase":190850.0,"stipends":92804.7,"umeGme":102748.0,"otherUsf":0.0},"totalFunding":681742.7,"netPosition":105976.33973384555,"shiftHours":{"TGH Main Day":460.0,"TGH Main Midday":201.0,"TGH Main Night":360.0,"Pivot Day":110.0,"Pivot Night":84.0},"stipends":[{"description":"Core F. . Stipend","amount":32417.7},{"description":"Tampa Fire Medical Director","amount":45579.0},{"description":"Trauma Director","amount":14808.0}],"gmeFunding":41320.0,"umeFunding":61428.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":22680.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-30","name":"M. T.","kind":"Named Physician","status":"New","adminFte":0.4399509271353012,"educationFte":0.0,"clinicalFte":0.6,"fte":1.0,"annualClinicalHours":864.0,"totalClinicalHours":975.0,"overContractHours":111.0,"weightedExtraBaseRate":189.75384615384618,"maxAnnualHours":0.0,"ucsSalary":128760.0,"asfSalary":183200.11477960247,"ucsFringe":42490.8,"asfFringe":34798.861587692314,"incentiveExpense":35010.7587,"signOnBonus":0.0,"clinicalBenefits":46373.79695261539,"baseSalaryExpense":187176.0688677615,"extraHoursExpense":23120.50045846154,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":18717.60688677615,"totalExpense":459203.9355257564,"funding":{"clinicalIncentives":240545.0,"clinicalBase":187415.0,"stipends":0,"umeGme":0.0,"otherUsf":171250.80000000002},"totalFunding":599210.8,"netPosition":140006.86447424366,"shiftHours":{"Brandon Night":264.0,"Kennedy Night":216.0,"TGH Main Night":481.0,"Pivot Night":14.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":3780.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-31","name":"M. U.","kind":"Named Physician","status":"New","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.8,"fte":0.8,"annualClinicalHours":1152.0,"totalClinicalHours":1152.0,"overContractHours":0.0,"weightedExtraBaseRate":107.50000000000001,"maxAnnualHours":0.0,"ucsSalary":56000.0,"asfSalary":227680.0,"ucsFringe":18480.0,"asfFringe":39292.494,"incentiveExpense":20640.0,"signOnBonus":60000.0,"clinicalBenefits":46217.995200000005,"baseSalaryExpense":226944.0,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":22694.4,"totalExpense":433915.39400000003,"funding":{"clinicalIncentives":300720.0,"clinicalBase":281520.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":582240.0,"netPosition":148324.60599999997,"shiftHours":{"Brandon Day":240.0,"Brandon Night":240.0,"Kennedy Day":48.0,"Kennedy Night":48.0,"Brooksville & Spring Hill Day":576.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{}},{"id":"physician-32","name":"D. W.","kind":"Named Physician","status":"Existing","adminFte":0.8011368131378426,"educationFte":0.0,"clinicalFte":1.0,"fte":0.75,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":52500.0,"asfSalary":147500.0,"ucsFringe":17325.0,"asfFringe":32320.25,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":49645.25,"baseSalaryExpense":200000.0,"extraHoursExpense":0.0,"malCme":7000.0,"deanTax":0.0,"departmentOverhead":43600.0,"totalExpense":256645.25,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":200000.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":200000.0,"netPosition":-56645.25,"shiftHours":{},"stipends":[{"description":"Core F. . Stipend","amount":40000.0},{"description":"System Med Director","amount":160000.0}],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{}},{"id":"physician-33","name":"E. W.","kind":"Named Physician","status":"New","adminFte":0.027877809792816458,"educationFte":0.0,"clinicalFte":0.97,"fte":1.0,"annualClinicalHours":1368.0,"totalClinicalHours":1035.0,"overContractHours":-333.0,"weightedExtraBaseRate":181.80917874396135,"maxAnnualHours":0.0,"ucsSalary":70000.0,"asfSalary":190947.7472609426,"ucsFringe":23100.0,"asfFringe":31589.67423647343,"incentiveExpense":64427.402200000004,"signOnBonus":0.0,"clinicalBenefits":53048.98400937923,"baseSalaryExpense":253119.3148431143,"extraHoursExpense":0.0,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":25311.93148431143,"totalExpense":391887.7236974161,"funding":{"clinicalIncentives":309745.45652173914,"clinicalBase":187820.0,"stipends":0,"umeGme":0.0,"otherUsf":8799.28},"totalFunding":506364.73652173916,"netPosition":114477.01282432309,"shiftHours":{"Brandon Day":172.0,"Brandon Night":114.5,"Kennedy Day":168.0,"TGH Main Day":260.0,"TGH Main Midday":88.0,"TGH Main Night":24.0,"Pivot Day":94.5,"Pivot Night":114.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":30780.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-34","name":"J. W.","kind":"Named Physician","status":"Existing","adminFte":0.9164808504033549,"educationFte":0.013137747082179066,"clinicalFte":0.26666666666666666,"fte":1.0,"annualClinicalHours":384.0,"totalClinicalHours":463.5,"overContractHours":79.5,"weightedExtraBaseRate":153.8673139158576,"maxAnnualHours":0.0,"ucsSalary":221900.0,"asfSalary":486487.0,"ucsFringe":73227.0,"asfFringe":57875.4445,"incentiveExpense":48608.42066855455,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":188903.2,"extraHoursExpense":0.0,"malCme":18822.9,"deanTax":10000.0,"departmentOverhead":75907.8398,"totalExpense":906920.7651685545,"funding":{"clinicalIncentives":110631.0,"clinicalBase":70770.0,"stipends":507499.0,"umeGme":11029.0,"otherUsf":261877.0},"totalFunding":961806.0,"netPosition":54885.2348314455,"shiftHours":{"TGH Main Day":340.0,"TGH Main Midday":8.0,"Pivot Day":109.5,"Pivot Night":6.0},"stipends":[{"description":"Administrative Support","amount":507499.0}],"gmeFunding":0.0,"umeFunding":11029.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":1620.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-35","name":"A. Z.","kind":"Named Physician","status":"Existing","adminFte":0.09275456546098815,"educationFte":0.28275692814060316,"clinicalFte":0.6104166666666667,"fte":1.0,"annualClinicalHours":879.0,"totalClinicalHours":1254.17,"overContractHours":375.1700000000001,"weightedExtraBaseRate":159.73057878915935,"maxAnnualHours":1296.0,"ucsSalary":80000.0,"asfSalary":203488.0,"ucsFringe":26400.0,"asfFringe":39611.7776,"incentiveExpense":93985.03264792882,"signOnBonus":0.0,"clinicalBenefits":40294.689243333334,"baseSalaryExpense":173045.80000000002,"extraHoursExpense":65780.90328989986,"malCme":11822.9,"deanTax":10000.0,"departmentOverhead":22395.521500000003,"totalExpense":521088.6135378287,"funding":{"clinicalIncentives":308922.07,"clinicalBase":201063.45,"stipends":32417.7,"umeGme":98823.4835,"otherUsf":0.0},"totalFunding":641226.7035,"netPosition":120138.08996217122,"shiftHours":{"TGH Main Day":416.5,"TGH Main Midday":80.0,"TGH Main Night":328.25,"Pivot Day":181.42000000000002,"Pivot Night":248.0},"stipends":[{"description":"Core F. . Stipend","amount":32417.7}],"gmeFunding":41320.0,"umeFunding":57503.4835,"fundingNotes":"New Clerkship Funding","historical":{"historicalRvus":261.0,"historicalHours":270.0,"rvusPerHour":66960.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-36","name":"F. .","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":0.0,"historicalHours":0.0,"rvusPerHour":0.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-37","name":"A. F.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":0.0,"historicalHours":0.0,"rvusPerHour":0.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-38","name":"S. A.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.406587258161819,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.4065872581618194,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":236.0,"historicalHours":0.406587258161819,"rvusPerHour":95.95459292618929,"rvuPayment":244.06036729249053,"pipTotal":0.4065872581618194}},{"id":"physician-39","name":"S. B.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.165462631704477,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.165462631704477,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":246.0,"historicalHours":0.165462631704477,"rvusPerHour":40.70380739930134,"rvuPayment":254.40190827946046,"pipTotal":0.165462631704477}},{"id":"physician-40","name":"S. C.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.3489484686504763,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.3489484686504763,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":251.0,"historicalHours":0.3489484686504763,"rvusPerHour":87.58606563126955,"rvuPayment":259.57267877294544,"pipTotal":0.3489484686504763}},{"id":"physician-41","name":"S. D.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.07900164148322741,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.07900164148322741,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":261.0,"historicalHours":0.07900164148322741,"rvusPerHour":20.619428427122354,"rvuPayment":269.91421975991534,"pipTotal":0.07900164148322741}},{"id":"physician-42","name":"S. N.","kind":"Named Physician","status":"Funding-only","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.0,"fte":0.0,"annualClinicalHours":0.0,"totalClinicalHours":0.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":0.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":0.0,"stipends":0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":0.0,"netPosition":0.0,"shiftHours":{},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"","historical":{"historicalRvus":0.0,"historicalHours":0.0,"rvusPerHour":0.0,"rvuPayment":0.0,"pipTotal":0.0}},{"id":"physician-43","name":"cFTE_1","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-44","name":"cFTE_2","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-45","name":"cFTE_3","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-46","name":"cFTE_4","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-47","name":"cFTE_5","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-48","name":"cFTE_6","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-49","name":"cFTE_7","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-50","name":"cFTE_8","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-51","name":"cFTE_9","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952904.7485781867,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952904.7485781867,"netPosition":952904.7485781867,"shiftHours":{"Main":757.5,"BHP":343.75,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-52","name":"cFTE_10","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-53","name":"cFTE_11","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-54","name":"cFTE_12","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952904.7485781867,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952904.7485781867,"netPosition":952904.7485781867,"shiftHours":{"Main":757.5,"BHP":343.75,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-55","name":"cFTE_13","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952870.5066191555,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952870.5066191555,"netPosition":952870.5066191555,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-56","name":"cFTE_14","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":952942.8747304584,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":952942.8747304584,"netPosition":952942.8747304584,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-57","name":"cFTE_15","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":1180489.1812741137,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":1180489.1812741137,"netPosition":1180489.1812741137,"shiftHours":{"Main":757.5,"BHP":343.75,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-58","name":"cFTE_16","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":1180446.7702077231,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":1180446.7702077231,"netPosition":1180446.7702077231,"shiftHours":{"Main":757.75,"BHP":343.5,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-59","name":"cFTE_17","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":1180536.4199104263,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":1180536.4199104263,"netPosition":1180536.4199104263,"shiftHours":{"Main":757.75,"BHP":343.75,"Kennedy":338.5,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-60","name":"cFTE_18","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":1180489.1812741137,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":1180489.1812741137,"netPosition":1180489.1812741137,"shiftHours":{"Main":757.5,"BHP":343.75,"Kennedy":338.75,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-61","name":"cFTE_19","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.15125694444444596,"fte":0.15125694444444596,"annualClinicalHours":217.8100000000022,"totalClinicalHours":217.8100000000022,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":144122.14528733646,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":144122.14528733646,"netPosition":144122.14528733646,"shiftHours":{"Main":114.635000000002,"BHP":51.9250000000002,"Kennedy":51.25,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-62","name":"Ped cFTE_1","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":8122.397802197803,"funding":{"clinicalIncentives":0.0,"clinicalBase":460865.6554945055,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":460865.6554945055,"netPosition":452743.2576923077,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":1440.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-63","name":"Ped cFTE_2","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":8122.397802197803,"funding":{"clinicalIncentives":0.0,"clinicalBase":460865.6554945055,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":460865.6554945055,"netPosition":452743.2576923077,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":1440.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-64","name":"Ped cFTE_3","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":8122.397802197803,"funding":{"clinicalIncentives":0.0,"clinicalBase":460865.6554945055,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":460865.6554945055,"netPosition":452743.2576923077,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":1440.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-65","name":"Ped cFTE_4","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.9366666666666668,"fte":0.9366666666666668,"annualClinicalHours":1348.8000000000002,"totalClinicalHours":1348.8000000000002,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":7607.979274725276,"funding":{"clinicalIncentives":0.0,"clinicalBase":431677.4973131869,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":431677.4973131869,"netPosition":424069.5180384616,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":1348.8000000000002},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-66","name":"cFTE_20","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-67","name":"cFTE_21","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-68","name":"cFTE_22","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-69","name":"cFTE_23","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-70","name":"cFTE_24","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-71","name":"cFTE_25","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-72","name":"cFTE_26","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-73","name":"cFTE_27","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-74","name":"cFTE_28","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-75","name":"cFTE_29","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-76","name":"cFTE_30","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-77","name":"cFTE_31","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-78","name":"cFTE_32","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-79","name":"cFTE_33","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-80","name":"cFTE_34","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-81","name":"cFTE_35","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-82","name":"cFTE_36","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-83","name":"cFTE_37","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-84","name":"cFTE_38","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-85","name":"cFTE_39","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-86","name":"cFTE_40","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-87","name":"cFTE_41","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-88","name":"cFTE_42","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-89","name":"cFTE_43","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-90","name":"cFTE_44","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-91","name":"cFTE_45","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-92","name":"cFTE_46","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-93","name":"cFTE_47","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-94","name":"cFTE_48","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-95","name":"cFTE_49","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":1.0,"fte":1.0,"annualClinicalHours":1440.0,"totalClinicalHours":1440.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":724949.194520548,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":724949.194520548,"netPosition":724949.194520548,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}},{"id":"physician-96","name":"cFTE_50","kind":"Generic FTE","status":"Modeled","adminFte":0.0,"educationFte":0.0,"clinicalFte":0.4166666666666667,"fte":0.4166666666666667,"annualClinicalHours":600.0,"totalClinicalHours":600.0,"overContractHours":0.0,"weightedExtraBaseRate":0.0,"maxAnnualHours":1440.0,"ucsSalary":0.0,"asfSalary":0.0,"ucsFringe":0.0,"asfFringe":0.0,"incentiveExpense":0.0,"signOnBonus":0.0,"clinicalBenefits":0.0,"baseSalaryExpense":0.0,"extraHoursExpense":0.0,"malCme":0.0,"deanTax":0.0,"departmentOverhead":0.0,"totalExpense":0.0,"funding":{"clinicalIncentives":0.0,"clinicalBase":302062.16438356164,"stipends":0.0,"umeGme":0.0,"otherUsf":0.0},"totalFunding":302062.16438356164,"netPosition":302062.16438356164,"shiftHours":{"Main":0.0,"BHP":0.0,"Kennedy":0.0,"Peds":0.0},"stipends":[],"gmeFunding":0.0,"umeFunding":0.0,"fundingNotes":"Generic FTE row from the current ESI coverage model.","historical":{}}],"assumptions":{"mdCostPerHour":316.28985529915496,"appCostPerHour":100.0,"northAppCostPerHour":110.00000000000001,"overheadTotal":1500000.0,"deanCapTotal":760000.0,"contractSubsidy":12902000.0,"targetMargin":0.07,"sourceWorkbook":"CURRENT ESI MODEL.xlsx","physicianWorkbook":"Emergency Medicine TeamHealth Contract FY2027- New Model.xlsx","generatedAt":"2026-05-06T07:43:36.600263-04:00"},"notes":["Placeholder: operating margin currently includes only professional service fees as the modeled expense base at present.","APP compensation is now pulled from the Cost Model tab using the standard APP all-in cost/hour for south and peds sites and the north APP premium rate for Brooksville, Spring Hill, CRMC, and CRFS.","The current MD cost/hour is taken from the workbook's physician cost model and is applied across all physician hours in this first-pass dashboard, including Peds.","Facility fee revenue is modeled separately from professional revenue so you can test hospital-side sensitivity.","The dashboard treats encounters/hour as an editable operational throughput lever and recalculates encounters, RVUs, and revenue from that value.","Professional revenue is recalculated from encounters x NET APC. RVUs are shown using encounters x RVU per encounter to preserve operational logic."]};
+    const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+    const currencyFormat = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0
+    });
+    const percentFormat = new Intl.NumberFormat('en-US', {
+      style: 'percent',
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
+    const floatFormat = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const state = {
+      assumptions: clone(baseModel.assumptions),
+      sites: baseModel.sites.map(site => ({
+        ...clone(site),
+        baseline: clone(site)
+      })),
+      physicians: baseModel.physicians.map(person => ({
+        ...clone(person),
+        baseline: clone(person)
+      }))
+    };
+    let selectedPhysicianIndex = 0;
+    let physicianSearch = '';
+    let physicianKindFilter = 'all';
+
+    const globalFields = [
+      ['mdCostPerHour', 'MD Cost / Hour', 0.01],
+      ['appCostPerHour', 'Standard APP Cost / Hour', 0.01],
+      ['northAppCostPerHour', 'North APP Cost / Hour', 0.01],
+      ['overheadTotal', 'Overhead Total', 1],
+      ['deanCapTotal', 'Dean Cap Total', 1],
+      ['contractSubsidy', 'Contract Subsidy', 1],
+      ['targetMargin', 'Target Margin', 0.001],
+    ];
+
+    const siteFields = [
+      ['netApc', 'NET APC', 0.01],
+      ['facilityFee', 'Facility Fee / Discharge', 0.01],
+      ['physicianHours', 'Physician Hours', 1],
+      ['appHours', 'APP Hours', 1],
+      ['appCostPerHour', 'APP Cost / Hour', 0.01],
+      ['encountersPerHour', 'Encounters / Hour', 0.01],
+      ['dischargeRate', 'Discharge Rate', 0.001],
+      ['rvuPerEncounter', 'RVU / Encounter', 0.01],
+      ['dollarsPerRvu', '$ / RVU', 0.01],
+    ];
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function formatValue(key, value) {
+      if (key.includes('Margin') || key.includes('Rate')) return percentFormat.format(value);
+      if (key.includes('Hours')) return numberFormat.format(value);
+      if (key === 'encountersPerHour' || key === 'rvuPerEncounter') return floatFormat.format(value);
+      return currencyFormat.format(value);
+    }
+
+    function recalcSite(site) {
+      const encounters = site.physicianHours * site.encountersPerHour;
+      const rvus = encounters * site.rvuPerEncounter;
+      const professionalRevenue = encounters * site.netApc;
+      const discharges = encounters * site.dischargeRate;
+      const facilityRevenue = discharges * site.facilityFee;
+      const physicianCost = site.physicianHours * state.assumptions.mdCostPerHour;
+      const appCost = site.appHours * site.appCostPerHour;
+      return {
+        ...site,
+        encounters,
+        rvus,
+        professionalRevenue,
+        discharges,
+        facilityRevenue,
+        physicianCost,
+        appCost,
+        totalRevenue: professionalRevenue + facilityRevenue,
+      };
+    }
+
+    function recalcSystem() {
+      const siteResults = state.sites.map(recalcSite);
+      const totals = siteResults.reduce((acc, site) => {
+        acc.encounters += site.encounters;
+        acc.rvus += site.rvus;
+        acc.professionalRevenue += site.professionalRevenue;
+        acc.facilityRevenue += site.facilityRevenue;
+        acc.totalRevenue += site.totalRevenue;
+        acc.discharges += site.discharges;
+        acc.physicianHours += site.physicianHours;
+        acc.appHours += site.appHours;
+        acc.physicianCost += site.physicianCost;
+        acc.appCost += site.appCost;
+        return acc;
+      }, {
+        encounters: 0,
+        rvus: 0,
+        professionalRevenue: 0,
+        facilityRevenue: 0,
+        totalRevenue: 0,
+        discharges: 0,
+        physicianHours: 0,
+        appHours: 0,
+        physicianCost: 0,
+        appCost: 0,
+      });
+
+      totals.directCost = totals.physicianCost + totals.appCost;
+      totals.totalCost = totals.directCost + state.assumptions.overheadTotal + state.assumptions.deanCapTotal;
+      totals.operatingMargin = totals.totalRevenue - totals.totalCost;
+      totals.operatingMarginPct = totals.totalRevenue ? totals.operatingMargin / totals.totalRevenue : 0;
+      totals.targetMarginDollars = totals.totalRevenue * state.assumptions.targetMargin;
+      totals.marginGap = totals.operatingMargin - totals.targetMarginDollars;
+      totals.totalWithSubsidy = totals.totalRevenue + state.assumptions.contractSubsidy;
+      totals.marginWithSubsidy = totals.totalWithSubsidy - totals.totalCost;
+      totals.marginWithSubsidyPct = totals.totalWithSubsidy ? totals.marginWithSubsidy / totals.totalWithSubsidy : 0;
+      return { siteResults, totals };
+    }
+
+    function renderSummary(totals) {
+      const items = [
+        ['Professional Revenue', currencyFormat.format(totals.professionalRevenue), 'Collections-sensitive physician revenue'],
+        ['Facility Revenue', currencyFormat.format(totals.facilityRevenue), 'Discharges x facility fee'],
+        ['Operating Margin', currencyFormat.format(totals.operatingMargin), percentFormat.format(totals.operatingMarginPct)],
+        ['Margin vs Target', currencyFormat.format(totals.marginGap), currencyFormat.format(totals.targetMarginDollars) + ' target'],
+        ['Revenue + Subsidy', currencyFormat.format(totals.totalWithSubsidy), 'Includes fixed annual subsidy'],
+        ['Margin + Subsidy', currencyFormat.format(totals.marginWithSubsidy), percentFormat.format(totals.marginWithSubsidyPct)],
+      ];
+      document.getElementById('summaryGrid').innerHTML = items.map(([label, value, subvalue]) => `
+        <div class="metric">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+          <div class="subvalue">${subvalue}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderGlobalControls() {
+      document.getElementById('globalControls').innerHTML = globalFields.map(([key, label, step]) => `
+        <div>
+          <label for="global-${key}">${label}</label>
+          <input id="global-${key}" type="number" step="${step}" value="${state.assumptions[key]}">
+        </div>
+      `).join('');
+      globalFields.forEach(([key]) => {
+        document.getElementById(`global-${key}`).addEventListener('input', event => {
+          state.assumptions[key] = Number(event.target.value || 0);
+          if (key === 'appCostPerHour' || key === 'northAppCostPerHour') {
+            state.sites.forEach(site => {
+              const isNorth = ['Brooksville', 'Spring Hill', 'CRMC', 'CRFS'].includes(site.name);
+              site.appCostPerHour = isNorth
+                ? state.assumptions.northAppCostPerHour
+                : state.assumptions.appCostPerHour;
+            });
+          }
+          render();
+        });
+      });
+    }
+
+    function controlBlock(siteIndex, site, key, label, step) {
+      const baseline = site.baseline[key];
+      const numericBaseline = typeof baseline === 'number' ? baseline : 0;
+      const sliderMin = Math.max(0, numericBaseline * 0.5);
+      const sliderMax = Math.max(numericBaseline * 1.5, numericBaseline + step * 10, step * 100);
+      return `
+        <div class="control">
+          <label for="site-${siteIndex}-${key}">${label}</label>
+          <input id="site-${siteIndex}-${key}" type="number" step="${step}" value="${site[key]}">
+          <input id="site-${siteIndex}-${key}-range" type="range" min="${sliderMin}" max="${sliderMax}" step="${step}" value="${site[key]}">
+        </div>
+      `;
+    }
+
+    function bindSiteControls() {
+      state.sites.forEach((site, siteIndex) => {
+        siteFields.forEach(([key]) => {
+          const numberInput = document.getElementById(`site-${siteIndex}-${key}`);
+          const rangeInput = document.getElementById(`site-${siteIndex}-${key}-range`);
+          const sync = rawValue => {
+            const value = Number(rawValue || 0);
+            site[key] = value;
+            numberInput.value = value;
+            rangeInput.value = value;
+            render();
+          };
+          numberInput.addEventListener('input', event => sync(event.target.value));
+          rangeInput.addEventListener('input', event => sync(event.target.value));
+        });
+      });
+    }
+
+    function renderSites(siteResults) {
+      document.getElementById('siteGrid').innerHTML = state.sites.map((site, siteIndex) => {
+        const result = siteResults[siteIndex];
+        const deltaRevenue = result.totalRevenue - (site.baseline.professionalRevenue + site.baseline.facilityRevenue);
+        const deltaClass = deltaRevenue >= 0 ? 'good' : 'bad';
+        return `
+          <article class="site-card">
+            <header>
+              <h3>${site.name}</h3>
+              <div class="delta ${deltaClass}">${currencyFormat.format(deltaRevenue)} vs baseline</div>
+            </header>
+            <div class="input-grid">
+              ${siteFields.map(([key, label, step]) => controlBlock(siteIndex, site, key, label, step)).join('')}
+            </div>
+            <div class="site-outcomes">
+              <div>Encounters<strong>${numberFormat.format(result.encounters)}</strong></div>
+              <div>Discharges<strong>${numberFormat.format(result.discharges)}</strong></div>
+              <div>Professional Rev<strong>${currencyFormat.format(result.professionalRevenue)}</strong></div>
+              <div>Facility Rev<strong>${currencyFormat.format(result.facilityRevenue)}</strong></div>
+              <div>Direct Cost<strong>${currencyFormat.format(result.physicianCost + result.appCost)}</strong></div>
+              <div>Total Site Rev<strong>${currencyFormat.format(result.totalRevenue)}</strong></div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      bindSiteControls();
+    }
+
+    function renderSystemTable(totals) {
+      const rows = [
+        ['Physician Hours', numberFormat.format(totals.physicianHours)],
+        ['APP Hours', numberFormat.format(totals.appHours)],
+        ['Encounters', numberFormat.format(totals.encounters)],
+        ['Discharges', numberFormat.format(totals.discharges)],
+        ['Professional Revenue', currencyFormat.format(totals.professionalRevenue)],
+        ['Facility Revenue', currencyFormat.format(totals.facilityRevenue)],
+        ['Direct Physician Cost', currencyFormat.format(totals.physicianCost)],
+        ['Direct APP Cost', currencyFormat.format(totals.appCost)],
+        ['Overhead', currencyFormat.format(state.assumptions.overheadTotal)],
+        ['Dean Cap', currencyFormat.format(state.assumptions.deanCapTotal)],
+        ['Total Cost', currencyFormat.format(totals.totalCost)],
+        ['Operating Margin %', percentFormat.format(totals.operatingMarginPct)],
+      ];
+      document.getElementById('systemTable').innerHTML = rows.map(([label, value]) => `
+        <tr><td>${label}</td><td>${value}</td></tr>
+      `).join('');
+    }
+
+    function renderBars(siteResults) {
+      const maxRevenue = Math.max(...siteResults.map(site => site.totalRevenue), 1);
+      document.getElementById('revenueBars').innerHTML = siteResults.map(site => `
+        <div class="bar-row">
+          <div>${site.name}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${(site.totalRevenue / maxRevenue) * 100}%"></div>
+          </div>
+          <div>${currencyFormat.format(site.totalRevenue)}</div>
+        </div>
+      `).join('');
+    }
+
+    function physicianExpenseLineTotal(person) {
+      return [
+        'baseSalaryExpense',
+        'extraHoursExpense',
+        'clinicalBenefits',
+        'malCme',
+        'deanTax',
+        'departmentOverhead',
+        'incentiveExpense',
+        'signOnBonus'
+      ].reduce((sum, key) => sum + Number(person[key] || 0), 0);
+    }
+
+    function recalcPhysician(person) {
+      const lineExpense = physicianExpenseLineTotal(person);
+      const totalExpense = lineExpense > 0 ? lineExpense : Number(person.totalExpense || 0);
+      const funding = person.funding || {};
+      const totalFunding = [
+        'clinicalIncentives',
+        'clinicalBase',
+        'stipends',
+        'umeGme',
+        'otherUsf'
+      ].reduce((sum, key) => sum + Number(funding[key] || 0), 0);
+      return {
+        ...person,
+        totalExpense,
+        totalFunding,
+        netPosition: totalFunding - totalExpense
+      };
+    }
+
+    function physicianSummary() {
+      return state.physicians.map(recalcPhysician).reduce((acc, person) => {
+        acc.expense += person.totalExpense;
+        acc.funding += person.totalFunding;
+        acc.net += person.netPosition;
+        if (person.kind === 'Generic FTE') acc.generic += 1;
+        if (person.kind === 'Named Physician') acc.named += 1;
+        return acc;
+      }, { expense: 0, funding: 0, net: 0, named: 0, generic: 0 });
+    }
+
+    function physicianMatches(person, index) {
+      const query = physicianSearch.trim().toLowerCase();
+      const kindMatches = physicianKindFilter === 'all' || person.kind === physicianKindFilter;
+      const searchMatches = !query || person.name.toLowerCase().includes(query) || person.status.toLowerCase().includes(query);
+      return kindMatches && searchMatches;
+    }
+
+    function physicianInput(index, key, label, step = 1) {
+      const person = state.physicians[index];
+      return `
+        <div>
+          <label for="phys-${index}-${key}">${label}</label>
+          <input id="phys-${index}-${key}" type="number" step="${step}" value="${Number(person[key] || 0)}">
+        </div>
+      `;
+    }
+
+    function physicianFundingInput(index, key, label, step = 1) {
+      const person = state.physicians[index];
+      return `
+        <div>
+          <label for="phys-${index}-funding-${key}">${label}</label>
+          <input id="phys-${index}-funding-${key}" type="number" step="${step}" value="${Number((person.funding || {})[key] || 0)}">
+        </div>
+      `;
+    }
+
+    function bindPhysicianInputs(index) {
+      [
+        'adminFte',
+        'educationFte',
+        'clinicalFte',
+        'annualClinicalHours',
+        'totalClinicalHours',
+        'overContractHours',
+        'baseSalaryExpense',
+        'extraHoursExpense',
+        'clinicalBenefits',
+        'malCme',
+        'deanTax',
+        'departmentOverhead',
+        'incentiveExpense',
+        'signOnBonus',
+        'totalExpense'
+      ].forEach(key => {
+        const input = document.getElementById(`phys-${index}-${key}`);
+        if (!input) return;
+        input.addEventListener('input', event => {
+          state.physicians[index][key] = Number(event.target.value || 0);
+          render();
+        });
+      });
+      ['clinicalIncentives', 'clinicalBase', 'stipends', 'umeGme', 'otherUsf'].forEach(key => {
+        const input = document.getElementById(`phys-${index}-funding-${key}`);
+        if (!input) return;
+        input.addEventListener('input', event => {
+          state.physicians[index].funding[key] = Number(event.target.value || 0);
+          render();
+        });
+      });
+    }
+
+    function renderPhysicianExplorer() {
+      const summary = physicianSummary();
+      const filtered = state.physicians
+        .map((person, index) => ({ person, index }))
+        .filter(({ person, index }) => physicianMatches(person, index));
+      if (!filtered.some(item => item.index === selectedPhysicianIndex) && filtered.length) {
+        selectedPhysicianIndex = filtered[0].index;
+      }
+      const selected = recalcPhysician(state.physicians[selectedPhysicianIndex] || state.physicians[0]);
+      const selectedIndex = selectedPhysicianIndex;
+      const stipends = selected.stipends || [];
+      const shifts = Object.entries(selected.shiftHours || {}).filter(([, value]) => Number(value || 0));
+      const historical = selected.historical || {};
+      document.getElementById('physicianExplorer').innerHTML = `
+        <div class="physician-metrics">
+          <div class="compact-metric"><span>Named</span><strong>${numberFormat.format(summary.named)}</strong></div>
+          <div class="compact-metric"><span>Generic FTE</span><strong>${numberFormat.format(summary.generic)}</strong></div>
+          <div class="compact-metric"><span>Total Expense</span><strong>${currencyFormat.format(summary.expense)}</strong></div>
+          <div class="compact-metric"><span>Net Position</span><strong class="${summary.net >= 0 ? 'good' : 'bad'}">${currencyFormat.format(summary.net)}</strong></div>
+        </div>
+        <div class="physician-toolbar">
+          <input id="physicianSearch" type="search" placeholder="Search physician or FTE" value="${physicianSearch}">
+          <select id="physicianKindFilter">
+            <option value="all" ${physicianKindFilter === 'all' ? 'selected' : ''}>All rows</option>
+            <option value="Named Physician" ${physicianKindFilter === 'Named Physician' ? 'selected' : ''}>Named physicians</option>
+            <option value="Generic FTE" ${physicianKindFilter === 'Generic FTE' ? 'selected' : ''}>Generic FTE</option>
+          </select>
+        </div>
+        <div class="physician-shell">
+          <div class="physician-list">
+            ${filtered.map(({ person, index }) => {
+              const result = recalcPhysician(person);
+              return `
+                <button class="physician-button ${index === selectedIndex ? 'active' : ''}" type="button" data-phys-index="${index}">
+                  ${person.name}
+                  <small>${person.kind} · ${person.status} · ${currencyFormat.format(result.netPosition)}</small>
+                </button>
+              `;
+            }).join('') || '<p class="meta">No matching physicians or FTE rows.</p>'}
+          </div>
+          <div class="physician-detail">
+            <div class="physician-header">
+              <div>
+                <h3>${selected.name}</h3>
+                <p class="meta">${selected.kind} · ${selected.status}</p>
+              </div>
+              <div class="delta ${selected.netPosition >= 0 ? 'good' : 'bad'}">${currencyFormat.format(selected.netPosition)} net</div>
+            </div>
+            <div class="physician-metrics">
+              <div class="compact-metric"><span>Funding</span><strong>${currencyFormat.format(selected.totalFunding)}</strong></div>
+              <div class="compact-metric"><span>Expense</span><strong>${currencyFormat.format(selected.totalExpense)}</strong></div>
+              <div class="compact-metric"><span>Clinical Hours</span><strong>${numberFormat.format(selected.totalClinicalHours)}</strong></div>
+              <div class="compact-metric"><span>Clinical FTE</span><strong>${floatFormat.format(selected.clinicalFte)}</strong></div>
+            </div>
+            <div class="detail-section">
+              <h3>FTE & Cost Inputs</h3>
+              <div class="physician-edit-grid">
+                ${physicianInput(selectedIndex, 'adminFte', 'Admin FTE', 0.01)}
+                ${physicianInput(selectedIndex, 'educationFte', 'Education FTE', 0.01)}
+                ${physicianInput(selectedIndex, 'clinicalFte', 'Clinical FTE', 0.01)}
+                ${physicianInput(selectedIndex, 'annualClinicalHours', 'Annual Clinical Hours', 1)}
+                ${physicianInput(selectedIndex, 'totalClinicalHours', 'Worked Clinical Hours', 1)}
+                ${physicianInput(selectedIndex, 'overContractHours', 'Over Contract Hours', 1)}
+                ${physicianInput(selectedIndex, 'baseSalaryExpense', 'Base Salary Expense', 1)}
+                ${physicianInput(selectedIndex, 'extraHoursExpense', 'Extra Hours Expense', 1)}
+                ${physicianInput(selectedIndex, 'clinicalBenefits', 'Clinical Benefits', 1)}
+                ${physicianInput(selectedIndex, 'malCme', 'Mal + CME', 1)}
+                ${physicianInput(selectedIndex, 'deanTax', 'Dean Tax', 1)}
+                ${physicianInput(selectedIndex, 'departmentOverhead', 'Department OH', 1)}
+                ${physicianInput(selectedIndex, 'incentiveExpense', 'Incentive Expense', 1)}
+                ${physicianInput(selectedIndex, 'signOnBonus', 'Sign On Bonus', 1)}
+                ${physicianInput(selectedIndex, 'totalExpense', 'Fallback Total Expense', 1)}
+              </div>
+            </div>
+            <div class="detail-section">
+              <h3>Funding Inputs</h3>
+              <div class="physician-edit-grid">
+                ${physicianFundingInput(selectedIndex, 'clinicalIncentives', 'TH Incentive Funding', 1)}
+                ${physicianFundingInput(selectedIndex, 'clinicalBase', 'TH Base Funding', 1)}
+                ${physicianFundingInput(selectedIndex, 'stipends', 'TH Stipends Funding', 1)}
+                ${physicianFundingInput(selectedIndex, 'umeGme', 'UME / GME Funding', 1)}
+                ${physicianFundingInput(selectedIndex, 'otherUsf', 'Other USF Funding', 1)}
+              </div>
+            </div>
+            <div class="detail-section">
+              <h3>Workbook Detail</h3>
+              <p class="meta">${selected.fundingNotes || 'No specific GME/UME note in the workbook.'}</p>
+              <p class="meta">Historical RVUs: ${numberFormat.format(historical.historicalRvus || 0)} · RVUs/hour: ${floatFormat.format(historical.rvusPerHour || 0)} · Historical PIP: ${currencyFormat.format(historical.pipTotal || 0)}</p>
+              <p class="meta">Shift hours: ${shifts.map(([label, value]) => `${label} ${numberFormat.format(value)}`).join(' · ') || 'No shift-hour detail loaded.'}</p>
+              <ul class="mini-list">
+                ${stipends.map(item => `<li>${item.description}: ${currencyFormat.format(item.amount || 0)}</li>`).join('') || '<li>No stipend line items loaded.</li>'}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('physicianSearch').addEventListener('input', event => {
+        physicianSearch = event.target.value;
+        render();
+      });
+      document.getElementById('physicianKindFilter').addEventListener('change', event => {
+        physicianKindFilter = event.target.value;
+        render();
+      });
+      document.querySelectorAll('[data-phys-index]').forEach(button => {
+        button.addEventListener('click', () => {
+          selectedPhysicianIndex = Number(button.dataset.physIndex);
+          render();
+        });
+      });
+      bindPhysicianInputs(selectedIndex);
+    }
+
+    function renderNotes() {
+      document.getElementById('notesList').innerHTML = baseModel.notes.map(note => `<li>${note}</li>`).join('');
+    }
+
+    function resetModel() {
+      state.assumptions = clone(baseModel.assumptions);
+      state.sites = baseModel.sites.map(site => ({
+        ...clone(site),
+        baseline: clone(site)
+      }));
+      state.physicians = baseModel.physicians.map(person => ({
+        ...clone(person),
+        baseline: clone(person)
+      }));
+      renderGlobalControls();
+      render();
+    }
+
+    function render() {
+      const { siteResults, totals } = recalcSystem();
+      renderSummary(totals);
+      renderSites(siteResults);
+      renderSystemTable(totals);
+      renderBars(siteResults);
+      renderPhysicianExplorer();
+      renderNotes();
+    }
+
+    renderGlobalControls();
+    document.getElementById('resetButton').addEventListener('click', resetModel);
+    render();
+  </script>
+</body>
+</html>
